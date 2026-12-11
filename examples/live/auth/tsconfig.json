@@ -2,6 +2,7 @@
   "$schema": "http://json.schemastore.org/tsconfig",
   "extends": "../../../tsconfig.json",
   "compilerOptions": {
+    "moduleResolution": "node",
     "rootDir": "..",
     "outDir": "dist",
     "composite": false,

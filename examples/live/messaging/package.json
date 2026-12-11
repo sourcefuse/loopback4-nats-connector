@@ -33,6 +33,7 @@
     "minimatch": "^11.0.1",
     "hyperid": {
       "uuid": "^11.1.1"
-    }
+    },
+    "cross-spawn": "^7.1.1"
   }
 }

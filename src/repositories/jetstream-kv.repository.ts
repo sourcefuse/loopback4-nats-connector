@@ -49,10 +49,8 @@ export abstract class JetStreamKvRepository<T> {
   }
 
   protected async kvOrInit(): Promise<KV> {
-    if (!this.kv) {
-      // Idempotent: create returns existing bucket if already provisioned.
-      this.kv = await new Kvm(this.js).create(this.config.bucket);
-    }
+    // Idempotent: create returns existing bucket if already provisioned.
+    this.kv ??= await new Kvm(this.js).create(this.config.bucket);
     return this.kv;
   }
 
