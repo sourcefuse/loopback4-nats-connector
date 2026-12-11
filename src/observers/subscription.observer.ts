@@ -179,13 +179,25 @@ export class SubscriptionBooter implements LifeCycleObserver {
 
   // ─── dynamic / template helpers ────────────────────────────────────────
 
+  /**
+   * Runs as a registry `onAdd` handler, before the registry records `name`
+   * (it commits only after every handler succeeds), so `name` is taken as
+   * given rather than checked against the static config or `registry.has()`.
+   * If a template fails, the ones already registered for `name` are drained
+   * before the error reaches `add()`, which then rolls the connection back.
+   */
   private async applyTemplatesTo(name: string): Promise<void> {
-    for (const tpl of this.templates) {
-      const concrete: SubscriptionMetadata = {...tpl.meta, connection: name};
-      // eslint-disable-next-line no-await-in-loop
-      await this.register(tpl.bindingKey, tpl.methodName, concrete);
-      const last = this.handles[this.handles.length - 1];
-      if (last?.connection === name) last.fromTemplate = true;
+    try {
+      for (const tpl of this.templates) {
+        const concrete: SubscriptionMetadata = {...tpl.meta, connection: name};
+        // eslint-disable-next-line no-await-in-loop
+        await this.register(tpl.bindingKey, tpl.methodName, concrete, true);
+        const last = this.handles[this.handles.length - 1];
+        if (last?.connection === name) last.fromTemplate = true;
+      }
+    } catch (err) {
+      await this.drainTemplatesOf(name);
+      throw err;
     }
   }
 
@@ -211,10 +223,15 @@ export class SubscriptionBooter implements LifeCycleObserver {
     bindingKey: string,
     methodName: string,
     meta: SubscriptionMetadata,
+    fromRegistry = false,
   ): Promise<void> {
     if (meta.connection === '*') return;
 
-    const resolvedName = this.resolveConnectionName(meta);
+    // A name handed over by the registry is a concrete connection whose
+    // bindings already exist: no default aliasing, no declared-name check.
+    const resolvedName = fromRegistry
+      ? meta.connection
+      : this.resolveConnectionName(meta);
     const codec = await this.app.get<Codec<unknown>>(N.codec(resolvedName));
 
     switch (meta.kind) {
